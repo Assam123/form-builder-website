@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FormCraft — Build beautiful forms</title>
+  <link rel="stylesheet" href="/static/css/main.css">
+  <style>
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: #EEEDFE; color: #3C3489;
+      font-size: 0.75rem; font-weight: 500; font-family: var(--font-sans);
+      padding: 4px 14px; border-radius: 20px; margin-bottom: 20px;
+    }
+    .eyebrow-dot { width: 6px; height: 6px; border-radius: 50%; background: #534AB7; }
+
+    .hero-title {
+      font-size: 2.8rem; font-family: var(--font-serif); font-weight: 300;
+      letter-spacing: -0.03em; line-height: 1.12; margin-bottom: 20px;
+    }
+    .accent-purple { color: #534AB7; }
+    .accent-coral  { color: #D85A30; }
+
+    .hero-desc {
+      font-size: 1rem; color: var(--text-2); line-height: 1.7;
+      margin-bottom: 32px; font-family: var(--font-sans); max-width: 520px;
+    }
+    .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .btn-hero-primary {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #534AB7; color: #EEEDFE; border: none;
+      padding: 11px 22px; border-radius: 8px;
+      font-size: 0.875rem; font-weight: 500; font-family: var(--font-sans);
+      cursor: pointer; text-decoration: none; transition: background 150ms;
+    }
+    .btn-hero-primary:hover { background: #3C3489; opacity: 1; color: #EEEDFE; }
+
+    .btn-hero-sec {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--surface); color: var(--text-2);
+      border: 1px solid var(--border-strong); padding: 11px 22px; border-radius: 8px;
+      font-size: 0.875rem; font-weight: 500; font-family: var(--font-sans);
+      cursor: pointer; text-decoration: none; transition: background 150ms;
+    }
+    .btn-hero-sec:hover { background: var(--bg-alt); color: var(--text); opacity: 1; }
+
+    .stat-band {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+      margin: 40px 0;
+    }
+    .stat-band-item { padding: 24px 48px; border-right: 1px solid var(--border); }
+    .stat-band-item:last-child { border-right: none; }
+    .stat-band-num { font-size: 2.2rem; font-family: var(--font-serif); line-height: 1; margin-bottom: 4px; }
+    .stat-band-label { font-size: 0.7rem; font-family: var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
+    .num-purple { color: #534AB7; }
+    .num-teal   { color: #0F6E56; }
+    .num-coral  { color: #D85A30; }
+
+    .features-section { padding: 0 48px 40px; }
+    .section-label { font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); margin-bottom: 16px; }
+    .feat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .feat-card { border-radius: 10px; padding: 20px; }
+    .feat-icon-wrap { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+    .feat-icon-wrap svg { width: 16px; height: 16px; }
+    .feat-title { font-size: 0.8rem; font-weight: 500; font-family: var(--font-sans); margin-bottom: 4px; }
+    .feat-text  { font-size: 0.75rem; line-height: 1.6; font-family: var(--font-sans); }
+
+    .feat-purple { background: #EEEDFE; }
+    .feat-purple .feat-icon-wrap { background: #534AB7; }
+    .feat-purple .feat-icon-wrap svg { stroke: #EEEDFE; }
+    .feat-purple .feat-title { color: #3C3489; }
+    .feat-purple .feat-text  { color: #534AB7; }
+
+    .feat-teal { background: #E1F5EE; }
+    .feat-teal .feat-icon-wrap { background: #0F6E56; }
+    .feat-teal .feat-icon-wrap svg { stroke: #E1F5EE; }
+    .feat-teal .feat-title { color: #085041; }
+    .feat-teal .feat-text  { color: #0F6E56; }
+
+    .feat-coral { background: #FAECE7; }
+    .feat-coral .feat-icon-wrap { background: #D85A30; }
+    .feat-coral .feat-icon-wrap svg { stroke: #FAECE7; }
+    .feat-coral .feat-title { color: #712B13; }
+    .feat-coral .feat-text  { color: #993C1D; }
+
+    .feat-blue { background: #E6F1FB; }
+    .feat-blue .feat-icon-wrap { background: #185FA5; }
+    .feat-blue .feat-icon-wrap svg { stroke: #E6F1FB; }
+    .feat-blue .feat-title { color: #0C447C; }
+    .feat-blue .feat-text  { color: #185FA5; }
+
+    .feat-amber { background: #FAEEDA; }
+    .feat-amber .feat-icon-wrap { background: #BA7517; }
+    .feat-amber .feat-icon-wrap svg { stroke: #FAEEDA; }
+    .feat-amber .feat-title { color: #633806; }
+    .feat-amber .feat-text  { color: #854F0B; }
+
+    .feat-pink { background: #FBEAF0; }
+    .feat-pink .feat-icon-wrap { background: #993556; }
+    .feat-pink .feat-icon-wrap svg { stroke: #FBEAF0; }
+    .feat-pink .feat-title { color: #72243E; }
+    .feat-pink .feat-text  { color: #993556; }
+
+    .recent-section { padding: 0 48px 48px; }
+    .recent-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .recent-view-all { font-size: 0.8rem; color: #534AB7; text-decoration: none; font-family: var(--font-sans); }
+    .recent-view-all:hover { opacity: 0.75; }
+
+    .form-row {
+      display: flex; align-items: center; gap: 14px;
+      padding: 13px 16px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 8px;
+      margin-bottom: 6px; transition: background 150ms;
+    }
+    .form-row:hover { background: var(--bg-alt); }
+    .form-row-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .dot-live   { background: #1D9E75; }
+    .dot-draft  { background: var(--border-strong); }
+    .dot-closed { background: #BA7517; }
+    .form-row-name { font-size: 0.875rem; font-weight: 500; color: var(--text); font-family: var(--font-sans); }
+    .form-row-sub  { font-size: 0.75rem; color: var(--text-3); font-family: var(--font-sans); }
+    .form-row-badge { margin-left: auto; font-size: 0.7rem; font-weight: 500; font-family: var(--font-mono); padding: 3px 10px; border-radius: 20px; flex-shrink: 0; }
+    .badge-live   { background: #E1F5EE; color: #0F6E56; }
+    .badge-draft  { background: var(--bg-alt); color: var(--text-3); border: 1px solid var(--border); }
+    .badge-closed { background: #FAEEDA; color: #854F0B; }
+    .empty-recent { padding: 36px 20px; background: var(--bg-alt); border-radius: 10px; text-align: center; font-size: 0.875rem; color: var(--text-3); font-family: var(--font-sans); }
+  </style>
+</head>
+<body>
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <a href="/" class="brand-name">FormCraft</a>
+        <div class="brand-sub">form builder</div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          <div class="nav-section-label">workspace</div>
+          <a href="/" class="nav-link active">
+            <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+            Home
+          </a>
+          <a href="/admin" class="nav-link">
+            <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            All Forms
+          </a>
+          <a href="/builder" class="nav-link">
+            <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4v16m8-8H4"/></svg>
+            New Form
+          </a>
+        </div>
+      </nav>
+    </aside>
+
+    <div class="main-content">
+      <div style="padding: 52px 48px 0;">
+        <div class="eyebrow"><span class="eyebrow-dot"></span> form builder</div>
+        <h1 class="hero-title">
+          Build forms that<br>
+          <span class="accent-purple">collect anything</span>,<br>
+          <span class="accent-coral">beautifully.</span>
+        </h1>
+        <p class="hero-desc">Create, publish and manage forms with 15+ field types, shareable links, response tracking and full timeline control.</p>
+        <div class="hero-actions">
+          <a href="/builder" class="btn-hero-primary">+ Create a form</a>
+          <a href="/admin" class="btn-hero-sec">View all forms</a>
+        </div>
+      </div>
+
+      <div class="stat-band">
+        <div class="stat-band-item">
+          <div class="stat-band-num num-purple" id="stat-forms">—</div>
+          <div class="stat-band-label">total forms</div>
+        </div>
+        <div class="stat-band-item">
+          <div class="stat-band-num num-teal" id="stat-live">—</div>
+          <div class="stat-band-label">live forms</div>
+        </div>
+        <div class="stat-band-item">
+          <div class="stat-band-num num-coral" id="stat-responses">—</div>
+          <div class="stat-band-label">total responses</div>
+        </div>
+      </div>
+
+      <div class="features-section">
+        <div class="section-label">what you get</div>
+        <div class="feat-grid">
+          <div class="feat-card feat-purple">
+            <div class="feat-icon-wrap"><svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg></div>
+            <div class="feat-title">15+ field types</div>
+            <div class="feat-text">Text, email, file upload, star ratings, dropdowns and more</div>
+          </div>
+          <div class="feat-card feat-teal">
+            <div class="feat-icon-wrap"><svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m0 0l4-4a4 4 0 015.656 5.656l-4 4"/></svg></div>
+            <div class="feat-title">Instant share links</div>
+            <div class="feat-text">Publish and get a shareable link immediately</div>
+          </div>
+          <div class="feat-card feat-coral">
+            <div class="feat-icon-wrap"><svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+            <div class="feat-title">Timeline control</div>
+            <div class="feat-text">Expiry dates, response limits, open or close anytime</div>
+          </div>
+          <div class="feat-card feat-blue">
+            <div class="feat-icon-wrap"><svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg></div>
+            <div class="feat-title">Response analytics</div>
+            <div class="feat-text">View all submissions, export CSV, track over time</div>
+          </div>
+          <div class="feat-card feat-amber">
+            <div class="feat-icon-wrap"><svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg></div>
+            <div class="feat-title">Password protection</div>
+            <div class="feat-text">Lock forms so only authorized people can submit</div>
+          </div>
+          <div class="feat-card feat-pink">
+            <div class="feat-icon-wrap"><svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/></svg></div>
+            <div class="feat-title">Custom branding</div>
+            <div class="feat-text">Confirmation messages, custom CSS, theme per form</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="recent-section">
+        <div class="recent-header">
+          <div class="section-label" style="margin-bottom:0;">recent forms</div>
+          <a href="/admin" class="recent-view-all">View all →</a>
+        </div>
+        <div id="recent-list" style="margin-top: 12px;">
+          <div class="empty-recent">No forms yet — <a href="/builder" style="color:#534AB7;">create your first one</a></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/utils.js"></script>
+  <script>
+    function escHtml(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    const dotClass   = s => ({ published:'dot-live', draft:'dot-draft', closed:'dot-closed' }[s]||'dot-draft');
+    const badgeClass = s => ({ published:'badge-live', draft:'badge-draft', closed:'badge-closed' }[s]||'badge-draft');
+    const badgeLabel = s => ({ published:'Live', draft:'Draft', closed:'Closed' }[s]||s);
+
+    async function loadStats() {
+      try {
+        const [summary, forms] = await Promise.all([api.getSummary(), api.getForms()]);
+        document.getElementById('stat-forms').textContent = summary.total_forms;
+        document.getElementById('stat-live').textContent = summary.published;
+        document.getElementById('stat-responses').textContent = summary.total_responses;
+        if (forms.length > 0) {
+          document.getElementById('recent-list').innerHTML = forms.slice(0, 6).map(f => `
+            <div class="form-row">
+              <span class="form-row-dot ${dotClass(f.status)}"></span>
+              <div>
+                <div class="form-row-name">${escHtml(f.title)}</div>
+                <div class="form-row-sub">${f.response_count} response${f.response_count!==1?'s':''} · ${formatDateShort(f.created_at)}</div>
+              </div>
+              <span class="form-row-badge ${badgeClass(f.status)}">${badgeLabel(f.status)}</span>
+              <div style="display:flex;gap:6px;margin-left:8px;">
+                <a href="/builder/${f.id}" class="btn btn-ghost btn-sm" style="font-family:var(--font-sans);">Edit</a>
+                ${f.status==='published'?`<a href="/f/${f.id}" target="_blank" class="btn btn-secondary btn-sm" style="font-family:var(--font-sans);">Open ↗</a>`:''}
+              </div>
+            </div>
+          `).join('');
+        }
+      } catch(e) { console.error(e); }
+    }
+    loadStats();
+  </script>
+</body>
+</html>

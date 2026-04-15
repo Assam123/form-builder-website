@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FormCraft — Admin</title>
+  <link rel="stylesheet" href="/static/css/main.css">
+  <link rel="stylesheet" href="/static/css/vibrant.css">
+</head>
+<body>
+<div class="app-layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <a href="/" class="brand-name">FormCraft</a>
+      <div class="brand-sub">form builder</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">
+        <div class="nav-section-label">workspace</div>
+        <a href="/" class="nav-link">
+          <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          Home
+        </a>
+        <a href="/admin" class="nav-link active">
+          <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+          All Forms
+        </a>
+        <a href="/builder" class="nav-link">
+          <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4v16m8-8H4"/></svg>
+          New Form
+        </a>
+      </div>
+      <div class="nav-section" style="margin-top:12px;">
+        <div class="nav-section-label">filter</div>
+        <a class="nav-link" id="f-all"       onclick="setFilter('all',this)">All Forms</a>
+        <a class="nav-link" id="f-published" onclick="setFilter('published',this)"><span class="pill pill-live" style="font-size:0.6rem;padding:1px 7px;">Live</span> &nbsp;Published</a>
+        <a class="nav-link" id="f-draft"     onclick="setFilter('draft',this)"><span class="pill pill-draft" style="font-size:0.6rem;padding:1px 7px;">Draft</span> &nbsp;Drafts</a>
+        <a class="nav-link" id="f-closed"    onclick="setFilter('closed',this)"><span class="pill pill-closed" style="font-size:0.6rem;padding:1px 7px;">Closed</span> &nbsp;Closed</a>
+      </div>
+    </nav>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-content">
+
+    <!-- Topbar -->
+    <div class="topbar-vibrant">
+      <div>
+        <div class="eyebrow" style="margin-bottom:0;">
+          <span class="eyebrow-dot"></span> admin panel
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input type="text" class="form-input search-input" placeholder="Search forms…" style="width:220px;" oninput="doSearch(this.value)" />
+        <a href="/builder" class="btn-purple">+ New Form</a>
+      </div>
+    </div>
+
+    <div class="page">
+
+      <!-- Stats band -->
+      <div class="stat-band" style="margin-top:0;">
+        <div class="stat-band-item"><div class="stat-band-num num-purple" id="s-total">—</div><div class="stat-band-label">total forms</div></div>
+        <div class="stat-band-item"><div class="stat-band-num num-teal"   id="s-live">—</div><div class="stat-band-label">published</div></div>
+        <div class="stat-band-item"><div class="stat-band-num num-coral"  id="s-draft">—</div><div class="stat-band-label">drafts</div></div>
+        <div class="stat-band-item"><div class="stat-band-num num-blue"   id="s-resp">—</div><div class="stat-band-label">responses</div></div>
+      </div>
+
+      <!-- Table card -->
+      <div class="card" style="padding:0;overflow:hidden;" id="table-card">
+        <div id="table-body"><div style="padding:32px;text-align:center;"><div class="spinner"></div></div></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Delete modal -->
+<div class="modal-overlay" id="del-modal">
+  <div class="modal">
+    <h2 class="modal-title modal-title-coloured">Delete Form</h2>
+    <p class="modal-desc" id="del-desc">This will permanently delete the form and all its responses.</p>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('del-modal')">Cancel</button>
+      <button class="btn btn-danger" id="del-confirm">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Publish modal -->
+<div class="modal-overlay" id="pub-modal">
+  <div class="modal">
+    <h2 class="modal-title modal-title-coloured">Publish Form</h2>
+    <p class="modal-desc">Configure optional restrictions before publishing.</p>
+    <div class="form-group"><label class="form-label">Response Limit (optional)</label><input type="number" class="form-input" id="pm-limit" placeholder="Unlimited" min="1" /></div>
+    <div class="form-group"><label class="form-label">Expiration Date (optional)</label><input type="datetime-local" class="form-input" id="pm-expires" /></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('pub-modal')">Cancel</button>
+      <button class="btn-teal" id="pm-confirm" style="padding:9px 18px;">Publish →</button>
+    </div>
+  </div>
+</div>
+
+<!-- Share modal -->
+<div class="modal-overlay" id="share-modal">
+  <div class="modal">
+    <h2 class="modal-title modal-title-coloured">Share Form</h2>
+    <p class="modal-desc">Anyone with this link can fill out your form.</p>
+    <div class="share-box">
+      <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" id="share-url"></span>
+      <button class="btn-purple btn-sm" style="padding:5px 12px;" onclick="copyToClipboard(document.getElementById('share-url').textContent)">Copy</button>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('share-modal')">Close</button>
+      <a id="share-open" href="#" target="_blank" class="btn-purple" style="padding:9px 18px;">Open ↗</a>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container"></div>
+<script src="/static/js/utils.js"></script>
+<script>
+let allForms = [];
+let currentFilter = 'all';
+let searchQ = '';
+
+async function load() {
+  try {
+    const [sum, forms] = await Promise.all([api.getSummary(), api.getForms()]);
+    document.getElementById('s-total').textContent = sum.total_forms;
+    document.getElementById('s-live').textContent  = sum.published;
+    document.getElementById('s-draft').textContent = sum.drafts;
+    document.getElementById('s-resp').textContent  = sum.total_responses;
+    allForms = forms;
+    render();
+  } catch(e) {
+    document.getElementById('table-body').innerHTML = `<div class="empty-state"><div class="empty-state-text">Failed to load — is the backend running?</div></div>`;
+  }
+}
+
+function setFilter(f, el) {
+  currentFilter = f;
+  document.querySelectorAll('.nav-link[id^="f-"]').forEach(l => l.classList.remove('active'));
+  el.classList.add('active');
+  render();
+}
+
+function doSearch(q) { searchQ = q.toLowerCase(); render(); }
+
+function filtered() {
+  let l = allForms;
+  if (currentFilter !== 'all') l = l.filter(f => f.status === currentFilter);
+  if (searchQ) l = l.filter(f => f.title.toLowerCase().includes(searchQ) || (f.description||'').toLowerCase().includes(searchQ));
+  return l;
+}
+
+function dotCls(s)   { return {published:'dot-live',draft:'dot-draft',closed:'dot-closed'}[s]||'dot-draft'; }
+function pillCls(s)  { return {published:'pill-live',draft:'pill-draft',closed:'pill-closed'}[s]||'pill-draft'; }
+function pillLbl(s)  { return {published:'Live',draft:'Draft',closed:'Closed'}[s]||s; }
+
+function render() {
+  const forms = filtered();
+  if (!forms.length) {
+    document.getElementById('table-body').innerHTML = `
+      <div class="empty-state" style="padding:60px 20px;">
+        <div class="empty-state-icon" style="font-size:2rem;opacity:.3;margin-bottom:10px;">📋</div>
+        <div class="empty-state-title">No forms found</div>
+        <div class="empty-state-text">${searchQ ? 'Try a different search.' : 'Create your first form to get started.'}</div>
+        <a href="/builder" class="btn-purple" style="margin-top:16px;">+ Create a form</a>
+      </div>`;
+    return;
+  }
+  document.getElementById('table-body').innerHTML = `
+    <table class="vtable">
+      <thead><tr><th>Form</th><th>Status</th><th>Responses</th><th>Published</th><th>Expires</th><th>Actions</th></tr></thead>
+      <tbody>
+        ${forms.map(f => `
+          <tr>
+            <td>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span class="vrow-dot ${dotCls(f.status)}"></span>
+                <div>
+                  <div style="font-weight:500;color:var(--text);font-family:var(--font-sans);font-size:0.875rem;">${esc(f.title)}</div>
+                  ${f.description ? `<div style="font-size:0.75rem;color:var(--text-3);font-family:var(--font-sans);">${esc(f.description.slice(0,60))}${f.description.length>60?'…':''}</div>` : ''}
+                </div>
+              </div>
+            </td>
+            <td><span class="pill ${pillCls(f.status)}">${pillLbl(f.status)}</span></td>
+            <td>
+              <a href="/admin/forms/${f.id}" style="font-family:var(--font-mono);font-size:0.85rem;color:var(--purple-mid);text-decoration:none;font-weight:500;">
+                ${f.response_count}${f.response_limit ? `<span style="color:var(--text-3);font-weight:400;"> / ${f.response_limit}</span>` : ''}
+              </a>
+            </td>
+            <td style="font-size:0.78rem;color:var(--text-3);font-family:var(--font-sans);">${f.published_at ? formatDateShort(f.published_at) : '—'}</td>
+            <td style="font-size:0.78rem;font-family:var(--font-sans);">
+              ${f.expires_at ? `<span style="color:${new Date(f.expires_at)<new Date()?'var(--coral-mid)':'var(--text-3)'};">${formatDateShort(f.expires_at)}</span>` : '—'}
+            </td>
+            <td>
+              <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                <a href="/builder/${f.id}" class="btn btn-ghost btn-sm">Edit</a>
+                ${f.status==='published'  ? `<button class="btn btn-secondary btn-sm" onclick="showShare('${f.id}')">Share</button><a href="/admin/forms/${f.id}" class="btn btn-secondary btn-sm">Responses</a><button class="btn btn-secondary btn-sm" onclick="doClose('${f.id}')">Close</button>` : ''}
+                ${f.status==='draft'      ? `<button class="btn-teal btn-sm" style="padding:5px 10px;font-size:0.75rem;" onclick="doPublish('${f.id}')">Publish</button>` : ''}
+                ${f.status==='closed'     ? `<button class="btn btn-secondary btn-sm" onclick="doReopen('${f.id}')">Re-open</button>` : ''}
+                <button class="btn btn-secondary btn-sm" onclick="doDuplicate('${f.id}')">Dup</button>
+                <button class="btn btn-danger btn-sm" onclick="confirmDelete('${f.id}','${esc(f.title)}')">✕</button>
+              </div>
+            </td>
+          </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+function showShare(id) {
+  const url = location.origin + '/f/' + id;
+  document.getElementById('share-url').textContent = url;
+  document.getElementById('share-open').href = url;
+  openModal('share-modal');
+}
+
+let pendingDel = null;
+function confirmDelete(id, title) {
+  pendingDel = id;
+  document.getElementById('del-desc').textContent = `Delete "${title}"? All responses will also be deleted.`;
+  document.getElementById('del-confirm').onclick = async () => {
+    try { await api.deleteForm(pendingDel); closeModal('del-modal'); showToast('Deleted','success'); load(); }
+    catch(e) { showToast(e.message,'error'); }
+  };
+  openModal('del-modal');
+}
+
+let pendingPub = null;
+function doPublish(id) {
+  pendingPub = id;
+  document.getElementById('pm-limit').value = '';
+  document.getElementById('pm-expires').value = '';
+  document.getElementById('pm-confirm').onclick = async () => {
+    try {
+      await api.publishForm(pendingPub, { response_limit: parseInt(document.getElementById('pm-limit').value)||null, expires_at: document.getElementById('pm-expires').value||null });
+      closeModal('pub-modal'); showToast('Published 🎉','success'); load();
+    } catch(e) { showToast(e.message,'error'); }
+  };
+  openModal('pub-modal');
+}
+
+async function doClose(id) {
+  if (!confirm('Close this form? It will stop accepting responses.')) return;
+  try { await api.closeForm(id); showToast('Form closed','success'); load(); } catch(e) { showToast(e.message,'error'); }
+}
+async function doReopen(id) {
+  try { await api.publishForm(id,{}); showToast('Re-opened','success'); load(); } catch(e) { showToast(e.message,'error'); }
+}
+async function doDuplicate(id) {
+  try { await api.duplicateForm(id); showToast('Duplicated','success'); load(); } catch(e) { showToast(e.message,'error'); }
+}
+
+document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', e => { if(e.target===o) o.classList.remove('open'); }));
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+load();
+document.getElementById('f-all').classList.add('active');
+</script>
+</body>
+</html>

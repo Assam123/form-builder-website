@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FormCraft — Responses</title>
+  <link rel="stylesheet" href="/static/css/main.css">
+  <link rel="stylesheet" href="/static/css/vibrant.css">
+</head>
+<body>
+<div class="app-layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <a href="/" class="brand-name">FormCraft</a>
+      <div class="brand-sub">form builder</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">
+        <div class="nav-section-label">navigation</div>
+        <a href="/" class="nav-link">Home</a>
+        <a href="/admin" class="nav-link">← All Forms</a>
+      </div>
+      <div class="nav-section" style="margin-top:12px;" id="sidebar-meta"></div>
+    </nav>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-content">
+
+    <!-- Topbar -->
+    <div class="topbar-vibrant" id="topbar">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <a href="/admin" class="topbar-back">← Admin</a>
+        <div style="width:1px;height:16px;background:var(--border);"></div>
+        <span class="topbar-name" id="tb-title">Loading…</span>
+        <span id="tb-badge"></span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;" id="tb-actions"></div>
+    </div>
+
+    <div class="page" id="page"></div>
+  </div>
+</div>
+
+<!-- Del response modal -->
+<div class="modal-overlay" id="del-resp-modal">
+  <div class="modal">
+    <h2 class="modal-title modal-title-coloured">Delete Response</h2>
+    <p class="modal-desc">Permanently delete this response?</p>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('del-resp-modal')">Cancel</button>
+      <button class="btn btn-danger" id="del-resp-confirm">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Timeline modal -->
+<div class="modal-overlay" id="tl-modal">
+  <div class="modal">
+    <h2 class="modal-title modal-title-coloured">Timeline Settings</h2>
+    <p class="modal-desc">Control when this form accepts responses.</p>
+    <div class="form-group"><label class="form-label">Expiration Date</label><input type="datetime-local" class="form-input" id="tl-expires" /><div class="form-hint">Form auto-closes after this date</div></div>
+    <div class="form-group"><label class="form-label">Response Limit</label><input type="number" class="form-input" id="tl-limit" min="1" /><div class="form-hint">Stop accepting after N responses</div></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('tl-modal')">Cancel</button>
+      <button class="btn-purple" style="padding:9px 18px;" onclick="saveTimeline()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container"></div>
+<script src="/static/js/utils.js"></script>
+<script>
+const formId = location.pathname.split('/')[3];
+let formData = null, responses = [];
+
+async function load() {
+  try {
+    const [form, resp, stats] = await Promise.all([api.getForm(formId), api.getResponses(formId), api.getFormStats(formId)]);
+    formData = form; responses = resp;
+    renderAll(form, resp, stats);
+  } catch(e) {
+    document.getElementById('page').innerHTML = `<div class="empty-state"><div class="empty-state-text">${e.message}</div></div>`;
+  }
+}
+
+function pillCls(s) { return {published:'pill-live',draft:'pill-draft',closed:'pill-closed'}[s]||'pill-draft'; }
+function pillLbl(s) { return {published:'Live',draft:'Draft',closed:'Closed'}[s]||s; }
+
+function renderAll(form, resp, stats) {
+  // Topbar
+  document.getElementById('tb-title').textContent = form.title;
+  document.getElementById('tb-badge').innerHTML = `<span class="pill ${pillCls(form.status)}">${pillLbl(form.status)}</span>`;
+  document.getElementById('tb-actions').innerHTML = `
+    ${form.status==='published' ? `
+      <button class="btn-outline" style="padding:7px 14px;" onclick="openModal('tl-modal')">⏱ Timeline</button>
+      <button class="btn-outline" style="padding:7px 14px;" onclick="shareForm()">Share Link</button>
+      <button class="btn-outline" style="padding:7px 14px;" onclick="closeForm()">Close Form</button>
+    ` : ''}
+    ${form.status==='draft'  ? `<button class="btn-teal" onclick="publishNow()">Publish</button>` : ''}
+    ${form.status==='closed' ? `<button class="btn-outline" style="padding:7px 14px;" onclick="reopenForm()">Re-open</button>` : ''}
+    <a href="/builder/${form.id}" class="btn-outline" style="padding:7px 14px;">Edit Form</a>
+    ${resp.length ? `<button class="btn-purple" onclick="doExport()">↓ CSV</button>` : ''}
+  `;
+
+  // Sidebar meta
+  document.getElementById('sidebar-meta').innerHTML = `
+    <div class="nav-section-label">${esc(form.title)}</div>
+    <div style="padding:0 8px;font-family:var(--font-sans);font-size:0.75rem;color:var(--text-3);line-height:2;">
+      <div>Fields: <strong style="color:var(--text);">${form.fields.length}</strong></div>
+      <div>Responses: <strong style="color:var(--purple-mid);">${stats.total_responses}</strong></div>
+      ${stats.response_limit ? `<div>Limit: <strong style="color:var(--text);">${stats.response_limit}</strong></div>` : ''}
+      ${stats.expires_at ? `<div>Expires: <strong style="color:${new Date(stats.expires_at)<new Date()?'var(--coral-mid)':'var(--text)'};">${formatDateShort(stats.expires_at)}</strong></div>` : ''}
+    </div>
+  `;
+
+  // Timeline modal prefill
+  if (form.expires_at)    document.getElementById('tl-expires').value = form.expires_at.slice(0,16);
+  if (form.response_limit) document.getElementById('tl-limit').value = form.response_limit;
+
+  const fields = form.fields.filter(f => !['divider','heading'].includes(f.type));
+
+  // Page
+  document.getElementById('page').innerHTML = `
+    <!-- Stat cards -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:28px;">
+      <div class="mini-stat ms-purple">
+        <div class="ms-num">${stats.total_responses}</div>
+        <div class="ms-label">responses</div>
+        ${stats.response_limit ? `<div class="ms-sub">${stats.response_limit - stats.total_responses} remaining</div>` : ''}
+      </div>
+      <div class="mini-stat ms-teal">
+        <div class="ms-num">${form.fields.length}</div>
+        <div class="ms-label">fields</div>
+      </div>
+      <div class="mini-stat ms-coral">
+        <div class="ms-num" style="font-size:1rem;padding-top:6px;"><span class="pill ${pillCls(form.status)}">${pillLbl(form.status)}</span></div>
+        <div class="ms-label">status</div>
+      </div>
+      ${stats.expires_at ? `
+        <div class="mini-stat ms-amber">
+          <div class="ms-num" style="font-size:0.95rem;">${formatDateShort(stats.expires_at)}</div>
+          <div class="ms-label">expires</div>
+          <div class="ms-sub">${new Date(stats.expires_at)<new Date()?'⚠ Expired':'Active'}</div>
+        </div>` : ''}
+    </div>
+
+    ${form.description ? `<p style="margin-bottom:20px;color:var(--text-3);font-family:var(--font-sans);font-size:0.875rem;">${esc(form.description)}</p>` : ''}
+
+    <!-- Responses header -->
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+      <div>
+        <div class="eyebrow" style="margin-bottom:0;"><span class="eyebrow-dot"></span> ${resp.length} response${resp.length!==1?'s':''}</div>
+      </div>
+      <input type="text" class="form-input search-input" placeholder="Search responses…" oninput="filterResp(this.value)" style="width:200px;" />
+    </div>
+
+    <div id="resp-list">
+      ${!resp.length ? `
+        <div class="empty-state" style="padding:48px 20px;">
+          <div style="font-size:2.5rem;opacity:.3;margin-bottom:12px;">📭</div>
+          <div class="empty-state-title">No responses yet</div>
+          <div class="empty-state-text">${form.status==='published' ? 'Share your form to start collecting.' : 'Publish your form first.'}</div>
+          ${form.status==='published' ? `<button class="btn-purple" style="margin-top:14px;" onclick="shareForm()">Share Form</button>` : `<a href="/builder/${form.id}" class="btn-purple" style="margin-top:14px;">Edit & Publish</a>`}
+        </div>` :
+        resp.map((r, i) => renderResp(r, fields, i)).join('')}
+    </div>
+  `;
+}
+
+function renderResp(r, fields, i) {
+  const entries = fields.map(f => {
+    const v = r.data[f.id];
+    if (v === undefined || v === null || v === '') return null;
+    return { label: f.label, value: Array.isArray(v) ? v.join(', ') : String(v) };
+  }).filter(Boolean);
+  const preview = entries.slice(0,2).map(e => `${e.label}: ${e.value.slice(0,36)}`).join(' · ');
+  return `
+    <div class="resp-row" data-rid="${r.id}">
+      <div class="resp-header" onclick="toggleResp(this)">
+        <div>
+          <span style="background:var(--purple-bg);color:var(--purple-mid);font-family:var(--font-mono);font-size:0.7rem;padding:2px 8px;border-radius:12px;margin-right:10px;">#${i+1}</span>
+          <span style="color:var(--text-2);">${preview || '(empty response)'}</span>
+        </div>
+        <div style="display:flex;gap:12px;align-items:center;">
+          <span style="color:var(--text-3);font-size:0.75rem;font-family:var(--font-sans);">${timeAgo(r.submitted_at)}</span>
+          <span style="color:var(--text-3);font-size:0.7rem;">▼</span>
+          <button class="btn btn-danger btn-sm" onclick="event.stopPropagation();confirmDelResp('${r.id}')">✕</button>
+        </div>
+      </div>
+      <div class="resp-body">
+        <div style="font-size:0.68rem;font-family:var(--font-mono);color:var(--text-3);margin-bottom:14px;">Submitted ${formatDate(r.submitted_at)}</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;">
+          ${entries.map(e => `
+            <div>
+              <div class="resp-field-label">${esc(e.label)}</div>
+              <div class="resp-field-value">${esc(e.value)}</div>
+            </div>`).join('')}
+        </div>
+      </div>
+    </div>`;
+}
+
+function toggleResp(h) {
+  const b = h.nextElementSibling;
+  b.classList.toggle('open');
+  const arr = h.querySelector('span:last-of-type');
+  if(arr) arr.textContent = b.classList.contains('open') ? '▲' : '▼';
+}
+
+function filterResp(q) {
+  document.querySelectorAll('.resp-row').forEach(r => {
+    r.style.display = r.textContent.toLowerCase().includes(q.toLowerCase()) ? '' : 'none';
+  });
+}
+
+function confirmDelResp(id) {
+  document.getElementById('del-resp-confirm').onclick = async () => {
+    try { await api.deleteResponse(formId, id); closeModal('del-resp-modal'); showToast('Deleted','success'); load(); }
+    catch(e) { showToast(e.message,'error'); }
+  };
+  openModal('del-resp-modal');
+}
+
+function doExport() { if(formData) { exportCSV(formData.fields, responses); showToast('CSV exported','success'); } }
+
+async function shareForm() { await copyToClipboard(location.origin + '/f/' + formId); }
+
+async function closeForm() {
+  if(!confirm('Close form?')) return;
+  try { await api.closeForm(formId); showToast('Closed','success'); load(); } catch(e) { showToast(e.message,'error'); }
+}
+async function reopenForm() {
+  try { await api.publishForm(formId,{}); showToast('Re-opened','success'); load(); } catch(e) { showToast(e.message,'error'); }
+}
+async function publishNow() {
+  try { await api.publishForm(formId,{}); showToast('Published 🎉','success'); load(); } catch(e) { showToast(e.message,'error'); }
+}
+async function saveTimeline() {
+  const expires = document.getElementById('tl-expires').value || null;
+  const limit   = parseInt(document.getElementById('tl-limit').value) || null;
+  try {
+    if(formData.status==='published') await api.publishForm(formId,{expires_at:expires,response_limit:limit});
+    closeModal('tl-modal'); showToast('Timeline updated','success'); load();
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', e => { if(e.target===o) o.classList.remove('open'); }));
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+load();
+</script>
+</body>
+</html>

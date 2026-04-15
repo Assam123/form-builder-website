@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FormCraft</title>
+  <link rel="stylesheet" href="/static/css/main.css">
+  <link rel="stylesheet" href="/static/css/vibrant.css">
+  <style>
+    body { background: var(--bg-alt); }
+    .pub-nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      background: rgba(255,255,255,0.92); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 28px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .pub-nav-brand { font-family: var(--font-serif); font-size: 1rem; font-weight: 700; text-decoration: none; color: var(--purple-mid); letter-spacing: -0.02em; }
+    .pub-nav-brand:hover { opacity: .8; }
+    .pub-wrap { padding-top: 56px; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding-bottom: 48px; }
+    .pub-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+      width: 100%; max-width: 620px; overflow: hidden;
+      box-shadow: 0 4px 24px rgba(83,74,183,0.06), 0 1px 4px rgba(0,0,0,0.06);
+      margin-top: 32px;
+    }
+    .pub-progress-bar { height: 3px; background: var(--border); position: relative; }
+    .pub-progress-fill { height: 100%; background: var(--purple-mid); transition: width .4s ease; }
+    .pub-progress-text { font-family: var(--font-mono); font-size: 0.65rem; color: var(--purple-sub); text-align: right; padding: 5px 16px 3px; background: var(--purple-bg); }
+    .pub-header { padding: 28px 36px 20px; border-bottom: 1px solid var(--border); }
+    .pub-title { font-size: 1.6rem; font-family: var(--font-serif); color: var(--text); margin-bottom: 8px; }
+    .pub-desc  { font-size: 0.9rem; color: var(--text-3); font-family: var(--font-sans); line-height: 1.6; }
+    .pub-body  { padding: 28px 36px; }
+    .pub-field { margin-bottom: 22px; }
+    .pub-label { display: block; font-size: 0.9rem; font-weight: 500; font-family: var(--font-sans); color: var(--text); margin-bottom: 5px; }
+    .pub-hint  { font-size: 0.78rem; color: var(--text-3); font-family: var(--font-sans); margin-bottom: 5px; }
+    .pub-input {
+      width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: 6px;
+      font-family: var(--font-sans); font-size: 0.9rem; color: var(--text); background: var(--surface);
+      transition: border-color 150ms, box-shadow 150ms;
+    }
+    .pub-input:focus { outline: none; border-color: var(--purple-mid); box-shadow: 0 0 0 3px rgba(83,74,183,0.1); }
+    .pub-input::placeholder { color: var(--text-3); }
+    .pub-textarea { resize: vertical; min-height: 96px; }
+    .opt-item {
+      display: flex; align-items: center; gap: 10px; padding: 9px 13px;
+      border: 1px solid var(--border); border-radius: 6px; margin-bottom: 5px;
+      cursor: pointer; font-family: var(--font-sans); font-size: 0.875rem;
+      transition: background 150ms, border-color 150ms;
+    }
+    .opt-item:hover { background: var(--purple-bg); border-color: var(--purple-mid); }
+    .opt-item input[type="radio"]:checked ~ span, .opt-item input[type="checkbox"]:checked ~ span { color: var(--purple-dark); font-weight: 500; }
+    .file-zone {
+      border: 2px dashed var(--border); border-radius: 6px; padding: 28px 20px;
+      text-align: center; cursor: pointer; transition: all 150ms; background: var(--bg);
+    }
+    .file-zone:hover, .file-zone.drag-over { border-color: var(--purple-mid); background: var(--purple-bg); }
+    .file-zone-text { font-family: var(--font-sans); font-size: 0.875rem; color: var(--text-3); }
+    .star-row { display: flex; gap: 4px; }
+    .star-btn { font-size: 1.6rem; cursor: pointer; color: var(--border-strong); background: none; border: none; padding: 2px; transition: color 150ms, transform 150ms; }
+    .star-btn:hover, .star-btn.active { color: #F59E0B; transform: scale(1.1); }
+    .field-err { font-size: 0.75rem; color: var(--coral-mid); margin-top: 4px; font-family: var(--font-sans); }
+    .err-banner { padding: 10px 14px; background: var(--coral-bg); border: 1px solid rgba(216,90,48,0.25); border-radius: 6px; margin-bottom: 16px; font-family: var(--font-sans); font-size: 0.875rem; color: var(--coral-dark); display: none; }
+    .req-note { font-size: 0.73rem; color: var(--text-3); font-family: var(--font-sans); margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <nav class="pub-nav">
+    <a href="/" class="pub-nav-brand">FormCraft</a>
+    <span style="font-size:0.72rem;color:var(--text-3);font-family:var(--font-sans);">powered by FormCraft</span>
+  </nav>
+
+  <div class="pub-wrap" id="root">
+    <div class="spinner" style="margin-top:60px;"></div>
+  </div>
+
+  <div class="toast-container"></div>
+  <script src="/static/js/utils.js"></script>
+  <script>
+    const formId = location.pathname.split('/f/')[1];
+    let formData = null, vals = {};
+
+    async function init() {
+      try {
+        formData = await api.getPublicForm(formId);
+        document.title = formData.title + ' — FormCraft';
+        render();
+      } catch(e) {
+        document.getElementById('root').innerHTML = `
+          <div class="pub-card" style="margin-top:40px;">
+            <div class="pub-header">
+              <div class="pub-title">${errTitle(e.message)}</div>
+              <div class="pub-desc">${esc(e.message)}</div>
+            </div>
+          </div>`;
+      }
+    }
+
+    function errTitle(m) {
+      if (m.includes('expired'))   return '⏱ Form Expired';
+      if (m.includes('Password'))  return '🔒 Password Required';
+      if (m.includes('published')) return '🚫 Not Available';
+      if (m.includes('limit'))     return '✋ Submissions Closed';
+      return '⚠ Unavailable';
+    }
+
+    function render() {
+      const f = formData;
+      const hasReq = f.fields.some(x => x.required);
+      document.getElementById('root').innerHTML = `
+        <div class="pub-card">
+          ${f.settings?.show_progress_bar ? `
+            <div class="pub-progress-text" id="prog-text">0%</div>
+            <div class="pub-progress-bar"><div class="pub-progress-fill" id="prog-fill" style="width:0%"></div></div>
+          ` : ''}
+          <div class="pub-header">
+            <div class="pub-title">${esc(f.title)}</div>
+            ${f.description ? `<div class="pub-desc">${esc(f.description)}</div>` : ''}
+            ${hasReq ? `<div class="req-note" style="margin-top:6px;">* Required fields</div>` : ''}
+          </div>
+          <div class="pub-body">
+            <div id="fields-wrap">
+              ${f.fields.map(field => renderField(field)).join('')}
+            </div>
+            <div class="err-banner" id="err-banner"></div>
+            <button class="submit-btn-purple" onclick="submit()" id="sub-btn">Submit</button>
+          </div>
+        </div>
+        <div style="margin-top:20px;font-size:0.72rem;color:var(--text-3);font-family:var(--font-sans);text-align:center;">
+          <a href="/" style="color:var(--purple-mid);opacity:.7;">Made with FormCraft</a>
+        </div>`;
+
+      // Progress tracking
+      if (f.settings?.show_progress_bar) {
+        document.querySelectorAll('.pub-input').forEach(el => el.addEventListener('input', updateProgress));
+        document.querySelectorAll('input[type=radio],input[type=checkbox]').forEach(el => el.addEventListener('change', updateProgress));
+      }
+
+      // File drop zones
+      f.fields.filter(x => x.type==='file').forEach(field => {
+        const zone = document.getElementById(`dz-${field.id}`);
+        const inp  = document.getElementById(`fi-${field.id}`);
+        if (!zone || !inp) return;
+        zone.addEventListener('click', () => inp.click());
+        zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+        zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+        zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('drag-over'); if(e.dataTransfer.files[0]) handleFile(field.id,e.dataTransfer.files[0],zone); });
+        inp.addEventListener('change', () => { if(inp.files[0]) handleFile(field.id,inp.files[0],zone); });
+      });
+    }
+
+    function renderField(f) {
+      if (f.type==='divider') return `<hr style="margin:18px 0;border-color:var(--border);" />`;
+      if (f.type==='heading')  return `<h3 style="font-family:var(--font-serif);font-size:1.1rem;color:var(--text);margin:18px 0 6px;">${esc(f.label)}</h3>`;
+      const lbl = `
+        <label class="pub-label">${esc(f.label)}${f.required?`<span style="color:var(--coral-mid)"> *</span>`:''}</label>
+        ${f.description?`<div class="pub-hint">${esc(f.description)}</div>`:''}`;
+      let inp = '';
+      if (f.type==='textarea')
+        inp=`<textarea class="pub-input pub-textarea" id="f-${f.id}" placeholder="${esc(f.placeholder||'')}" oninput="setVal('${f.id}',this.value)"></textarea>`;
+      else if (f.type==='select')
+        inp=`<select class="pub-input" id="f-${f.id}" onchange="setVal('${f.id}',this.value)" style="background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%237a7a72'%3E%3Cpath fill-rule='evenodd' d='M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z' clip-rule='evenodd'/%3E%3C/svg%3E\");background-repeat:no-repeat;background-position:right 10px center;background-size:16px;padding-right:36px;">
+          <option value="">Select…</option>
+          ${(f.options||[]).map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join('')}
+        </select>`;
+      else if (f.type==='radio')
+        inp=`<div id="f-${f.id}">`+(f.options||[]).map(o=>`<label class="opt-item"><input type="radio" name="${f.id}" value="${esc(o)}" onchange="setVal('${f.id}',this.value)" /><span>${esc(o)}</span></label>`).join('')+`</div>`;
+      else if (f.type==='checkbox')
+        inp=`<div id="f-${f.id}">`+(f.options||[]).map((o,i)=>`<label class="opt-item"><input type="checkbox" value="${esc(o)}" onchange="setCb('${f.id}')" id="cb-${f.id}-${i}" /><span>${esc(o)}</span></label>`).join('')+`</div>`;
+      else if (f.type==='rating')
+        inp=`<div class="star-row" id="f-${f.id}">${Array.from({length:parseInt(f.max_value)||5},(_,i)=>`<button type="button" class="star-btn" data-v="${i+1}" onclick="setRating('${f.id}',${i+1})">★</button>`).join('')}</div>`;
+      else if (f.type==='file')
+        inp=`<div class="file-zone" id="dz-${f.id}"><div class="file-zone-text" id="ft-${f.id}">📎 Click to upload${f.accept_types?' ('+f.accept_types+')':''}<br><span style="font-size:0.72rem;opacity:.6;">or drag and drop</span></div></div><input type="file" id="fi-${f.id}" style="display:none;" ${f.accept_types?`accept="${f.accept_types}"`:''} />`;
+      else
+        inp=`<input type="${f.type}" class="pub-input" id="f-${f.id}" placeholder="${esc(f.placeholder||'')}" ${f.min_value!=null?`min="${f.min_value}"`:''} ${f.max_value!=null?`max="${f.max_value}"`:''} oninput="setVal('${f.id}',this.value)" onchange="setVal('${f.id}',this.value)" />`;
+
+      return `<div class="pub-field" id="fw-${f.id}">${lbl}${inp}<div class="field-err" id="fe-${f.id}" style="display:none;"></div></div>`;
+    }
+
+    function setVal(id, v)  { vals[id] = v; }
+    function setCb(id) {
+      vals[id] = Array.from(document.querySelectorAll(`#f-${id} input:checked`)).map(i=>i.value);
+    }
+    function setRating(id, v) {
+      vals[id] = v;
+      document.querySelectorAll(`#f-${id} .star-btn`).forEach(s => s.classList.toggle('active', parseInt(s.dataset.v)<=v));
+    }
+    function handleFile(id, file, zone) {
+      vals[id] = file;
+      document.getElementById(`ft-${id}`).innerHTML = `✅ ${esc(file.name)} (${(file.size/1024).toFixed(1)} KB)`;
+      zone.style.borderColor = 'var(--teal-mid)'; zone.style.background = 'var(--teal-bg)';
+    }
+    function updateProgress() {
+      const flds = formData.fields.filter(f=>!['divider','heading'].includes(f.type));
+      const filled = flds.filter(f => { const v=vals[f.id]; return v!==undefined && v!=='' && !(Array.isArray(v)&&!v.length); });
+      const pct = flds.length ? Math.round(filled.length/flds.length*100) : 0;
+      const fill = document.getElementById('prog-fill');
+      if (fill) { fill.style.width=pct+'%'; document.getElementById('prog-text').textContent=pct+'%'; }
+    }
+    function setFErr(id, msg) {
+      const e = document.getElementById(`fe-${id}`);
+      const w = document.getElementById(`fw-${id}`);
+      if (e) { e.textContent=msg; e.style.display=msg?'':'none'; }
+      if (w) { const inp=w.querySelector('.pub-input,.file-zone,.star-row'); if(inp) inp.style.borderColor=msg?'var(--coral-mid)':''; }
+    }
+    function validate() {
+      let ok = true;
+      formData.fields.filter(f=>f.required&&!['divider','heading'].includes(f.type)).forEach(f => {
+        const v=vals[f.id]; const empty=v===undefined||v===''||(Array.isArray(v)&&!v.length);
+        if (empty) { setFErr(f.id,'This field is required'); ok=false; } else setFErr(f.id,'');
+      });
+      return ok;
+    }
+
+    async function submit() {
+      if (!validate()) {
+        const b=document.getElementById('err-banner'); b.textContent='Please fill in all required fields.'; b.style.display='';
+        document.querySelector('.field-err:not([style*="display: none"])')?.scrollIntoView({behavior:'smooth',block:'center'});
+        return;
+      }
+      const btn = document.getElementById('sub-btn');
+      btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Submitting…';
+
+      // File uploads
+      for (const field of formData.fields.filter(f=>f.type==='file')) {
+        const file = vals[field.id];
+        if (file instanceof File) {
+          try {
+            const fd = new FormData(); fd.append('file',file); fd.append('field_id',field.id);
+            const r = await fetch(`http://localhost:8000/api/public/forms/${formId}/upload`,{method:'POST',body:fd});
+            const d = await r.json();
+            vals[field.id] = { file_id:d.file_id, filename:d.filename, size:d.size };
+          } catch(e) { showToast('File upload failed','error'); }
+        }
+      }
+
+      try {
+        const res = await api.submitForm(formId, vals);
+        renderConfirm(res.message);
+      } catch(e) {
+        btn.disabled=false; btn.textContent='Submit';
+        const b=document.getElementById('err-banner'); b.textContent=e.message; b.style.display='';
+        showToast(e.message,'error');
+      }
+    }
+
+    function renderConfirm(msg) {
+      document.querySelector('.pub-card').innerHTML = `
+        <div style="padding:60px 36px;text-align:center;">
+          <div class="confirm-icon">✓</div>
+          <div class="confirm-title">Response submitted</div>
+          <p style="font-size:0.9rem;color:var(--text-3);font-family:var(--font-sans);margin-top:6px;">${esc(msg)}</p>
+          ${formData.settings?.allow_multiple_submissions!==false ? `
+            <button class="btn-outline" style="margin-top:20px;padding:9px 20px;" onclick="location.reload()">Submit another response</button>
+          ` : ''}
+        </div>`;
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+    init();
+  </script>
+</body>
+</html>
